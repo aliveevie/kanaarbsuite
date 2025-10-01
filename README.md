@@ -38,3 +38,12 @@ Some commands are built-in the template and can be ran as a npm script, for exam
 - `npm run deploy` - a command to deploy the dapp to Vercel
 
 For all other available CLI commands, can run `npx aptos` and see a list of all available commands.
+
+Deployed contract
+https://explorer.aptoslabs.com/txn/0xa9fe845dba1d0ccbf62ee3bcb62a6e486b31d25c286f24f60ec7018fab45e822?network=devnet
+
+Contract implementation
+https://github.com/aliveevie/kanaarbsuite/pull/1
+
+Kana API: Implementation
+https://github.com/aliveevie/kanaarbsuite/pull/2
