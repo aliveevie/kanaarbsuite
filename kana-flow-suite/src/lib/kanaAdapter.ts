@@ -2,12 +2,14 @@
  * Kana Labs Adapter
  * 
  * This module provides functions to interact with Kana Labs Perpetual Futures contracts.
- * Integrated with Aptos wallet for transaction signing.
+ * Integrated with Aptos wallet for transaction signing and real Kana Perps API.
  */
 
-import { aptosClient } from "./aptosClient";
 import { InputTransactionData } from "@aptos-labs/wallet-adapter-core";
+import { getKanaPerpsIntegration } from "./kanaPerps";
+import { OrderSide } from "./kanaPerps/types";
 
+// Re-export types for backwards compatibility
 export interface Position {
   market: string;
   size: number;
@@ -23,31 +25,22 @@ export interface ArbOpportunity {
   estimatedProfit: number;
 }
 
+// Get Kana Perps integration instance
+const kanaPerps = getKanaPerpsIntegration();
+
 /**
  * Deposit funds into the protocol
  * Note: Pass the signAndSubmitTransaction function from useWallet hook
  */
 export async function deposit(
   amount: number,
-  signAndSubmitTransaction?: (transaction: InputTransactionData) => Promise<any>
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
 ): Promise<string> {
-  console.log(`Depositing ${amount} APT`);
+  console.log(`Depositing ${amount} APT for ${userAddress}`);
   
-  if (!signAndSubmitTransaction) {
-    throw new Error("Wallet not connected");
-  }
-
-  const transaction: InputTransactionData = {
-    data: {
-      function: "kana_perps::deposit",
-      typeArguments: [],
-      functionArguments: [amount],
-    },
-  };
-
   try {
-    const response = await signAndSubmitTransaction(transaction);
-    return response.hash;
+    return await kanaPerps.deposit(userAddress, amount, signAndSubmitTransaction);
   } catch (error) {
     console.error("Deposit failed:", error);
     throw error;
@@ -59,25 +52,14 @@ export async function deposit(
  */
 export async function withdraw(
   amount: number,
-  signAndSubmitTransaction?: (transaction: InputTransactionData) => Promise<any>
+  marketSymbol: string,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
 ): Promise<string> {
-  console.log(`Withdrawing ${amount} APT`);
+  console.log(`Withdrawing ${amount} APT from ${marketSymbol} for ${userAddress}`);
   
-  if (!signAndSubmitTransaction) {
-    throw new Error("Wallet not connected");
-  }
-
-  const transaction: InputTransactionData = {
-    data: {
-      function: "kana_perps::withdraw",
-      typeArguments: [],
-      functionArguments: [amount],
-    },
-  };
-
   try {
-    const response = await signAndSubmitTransaction(transaction);
-    return response.hash;
+    return await kanaPerps.withdraw(userAddress, marketSymbol, amount, signAndSubmitTransaction);
   } catch (error) {
     console.error("Withdraw failed:", error);
     throw error;
@@ -85,32 +67,85 @@ export async function withdraw(
 }
 
 /**
- * Execute arbitrage trade
+ * Place a market order (buy/sell)
  */
-export async function executeArbitrage(
-  market: string,
+export async function placeMarketOrder(
+  marketSymbol: string,
+  side: "buy" | "sell",
   size: number,
-  signAndSubmitTransaction?: (transaction: InputTransactionData) => Promise<any>
+  leverage: number,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
 ): Promise<string> {
-  console.log(`Executing arbitrage on ${market} with size ${size}`);
+  console.log(`Placing ${side} market order on ${marketSymbol} with size ${size} and leverage ${leverage}x`);
   
-  if (!signAndSubmitTransaction) {
-    throw new Error("Wallet not connected");
-  }
-
-  const transaction: InputTransactionData = {
-    data: {
-      function: "kana_perps::execute_arbitrage",
-      typeArguments: [],
-      functionArguments: [market, size],
-    },
-  };
-
   try {
-    const response = await signAndSubmitTransaction(transaction);
-    return response.hash;
+    const orderSide = side === "buy" ? OrderSide.BUY : OrderSide.SELL;
+    return await kanaPerps.placeMarketOrder(
+      userAddress,
+      marketSymbol,
+      orderSide,
+      size,
+      leverage,
+      signAndSubmitTransaction
+    );
   } catch (error) {
-    console.error("Arbitrage execution failed:", error);
+    console.error("Market order failed:", error);
+    throw error;
+  }
+}
+
+/**
+ * Place a limit order
+ */
+export async function placeLimitOrder(
+  marketSymbol: string,
+  side: "buy" | "sell",
+  size: number,
+  price: number,
+  leverage: number,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
+): Promise<string> {
+  console.log(`Placing ${side} limit order on ${marketSymbol} at ${price} with size ${size} and leverage ${leverage}x`);
+  
+  try {
+    const orderSide = side === "buy" ? OrderSide.BUY : OrderSide.SELL;
+    return await kanaPerps.placeLimitOrder(
+      userAddress,
+      marketSymbol,
+      orderSide,
+      size,
+      price,
+      leverage,
+      signAndSubmitTransaction
+    );
+  } catch (error) {
+    console.error("Limit order failed:", error);
+    throw error;
+  }
+}
+
+/**
+ * Close a position
+ */
+export async function closePosition(
+  marketSymbol: string,
+  tradeId: string,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
+): Promise<string> {
+  console.log(`Closing position ${tradeId} on ${marketSymbol}`);
+  
+  try {
+    return await kanaPerps.closePosition(
+      userAddress,
+      marketSymbol,
+      tradeId,
+      signAndSubmitTransaction
+    );
+  } catch (error) {
+    console.error("Close position failed:", error);
     throw error;
   }
 }
@@ -118,27 +153,83 @@ export async function executeArbitrage(
 /**
  * Get user positions
  */
-export async function getUserPositions(address: string): Promise<Position[]> {
+export async function getUserPositions(address: string, marketSymbol?: string): Promise<Position[]> {
   console.log(`Fetching positions for ${address}`);
-  // Mock data - replace with actual contract queries
-  return [
-    {
-      market: "BTC-PERP",
-      size: 0.5,
-      entryPrice: 45230,
-      marginRatio: 0.42,
-      pnl: 975,
-    },
-  ];
+  
+  try {
+    const positions = await kanaPerps.getPositions(address, marketSymbol);
+    
+    // Transform to legacy format
+    return positions.map((pos) => ({
+      market: pos.market_id,
+      size: parseFloat(pos.size),
+      entryPrice: parseFloat(pos.entry_price),
+      marginRatio: parseFloat(pos.margin) / parseFloat(pos.value),
+      pnl: pos.unrealizedPnl || 0,
+    }));
+  } catch (error) {
+    console.error("Failed to fetch positions:", error);
+    return [];
+  }
+}
+
+/**
+ * Get account balance
+ */
+export async function getAccountBalance(address: string) {
+  console.log(`Fetching account balance for ${address}`);
+  
+  try {
+    return await kanaPerps.getAccountBalance(address);
+  } catch (error) {
+    console.error("Failed to fetch account balance:", error);
+    return null;
+  }
+}
+
+/**
+ * Get open orders
+ */
+export async function getOpenOrders(address: string, marketSymbol?: string) {
+  console.log(`Fetching open orders for ${address}`);
+  
+  try {
+    return await kanaPerps.getOpenOrders(address, marketSymbol);
+  } catch (error) {
+    console.error("Failed to fetch open orders:", error);
+    return [];
+  }
+}
+
+/**
+ * Get market price
+ */
+export async function getMarketPrice(marketSymbol: string): Promise<number> {
+  console.log(`Fetching market price for ${marketSymbol}`);
+  
+  try {
+    const price = await kanaPerps.getMarketPrice(marketSymbol);
+    return price || 0;
+  } catch (error) {
+    console.error("Failed to fetch market price:", error);
+    return 0;
+  }
 }
 
 /**
  * Get current funding rate
  */
-export async function getFundingRate(market: string): Promise<number> {
-  console.log(`Fetching funding rate for ${market}`);
-  // Mock data - funding rate as percentage
-  return 0.045;
+export async function getFundingRate(marketSymbol: string): Promise<number> {
+  console.log(`Fetching funding rate for ${marketSymbol}`);
+  
+  try {
+    const assets = await kanaPerps.getAllPerpetualAssets();
+    const market = assets.find((a) => a.symbol === marketSymbol);
+    return market ? parseFloat(market.funding_rate) : 0;
+  } catch (error) {
+    console.error("Failed to fetch funding rate:", error);
+    return 0;
+  }
 }
 
 /**
@@ -146,73 +237,122 @@ export async function getFundingRate(market: string): Promise<number> {
  */
 export async function getArbOpportunities(): Promise<ArbOpportunity[]> {
   console.log("Fetching arbitrage opportunities");
-  // Mock data
-  return [
-    {
-      market: "BTC-PERP",
-      spread: 2.5,
-      fundingRate: 0.045,
-      estimatedProfit: 245,
-    },
-  ];
+  
+  try {
+    const assets = await kanaPerps.getAllPerpetualAssets();
+    
+    // Calculate arbitrage opportunities based on funding rates and spreads
+    return assets
+      .filter((asset) => parseFloat(asset.funding_rate) > 0.01)
+      .map((asset) => ({
+        market: asset.symbol,
+        spread: Math.abs(parseFloat(asset.price) - parseFloat(asset.index_price)),
+        fundingRate: parseFloat(asset.funding_rate),
+        estimatedProfit: parseFloat(asset.funding_rate) * parseFloat(asset.volume_24h) * 0.001, // Rough estimate
+      }))
+      .slice(0, 10); // Top 10 opportunities
+  } catch (error) {
+    console.error("Failed to fetch arbitrage opportunities:", error);
+    return [];
+  }
 }
 
 /**
- * Follow a trader for copy trading
+ * Set take profit for a position
+ */
+export async function setTakeProfit(
+  marketSymbol: string,
+  tradeId: string,
+  takeProfitPrice: number,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
+): Promise<string> {
+  console.log(`Setting take profit for ${tradeId} at ${takeProfitPrice}`);
+  
+  try {
+    return await kanaPerps.setTakeProfit(
+      userAddress,
+      marketSymbol,
+      tradeId,
+      takeProfitPrice,
+      signAndSubmitTransaction
+    );
+  } catch (error) {
+    console.error("Set take profit failed:", error);
+    throw error;
+  }
+}
+
+/**
+ * Set stop loss for a position
+ */
+export async function setStopLoss(
+  marketSymbol: string,
+  tradeId: string,
+  stopLossPrice: number,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
+): Promise<string> {
+  console.log(`Setting stop loss for ${tradeId} at ${stopLossPrice}`);
+  
+  try {
+    return await kanaPerps.setStopLoss(
+      userAddress,
+      marketSymbol,
+      tradeId,
+      stopLossPrice,
+      signAndSubmitTransaction
+    );
+  } catch (error) {
+    console.error("Set stop loss failed:", error);
+    throw error;
+  }
+}
+
+/**
+ * Add margin to a position
+ */
+export async function addMargin(
+  marketSymbol: string,
+  tradeId: string,
+  amount: number,
+  userAddress: string,
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
+): Promise<string> {
+  console.log(`Adding ${amount} margin to position ${tradeId}`);
+  
+  try {
+    return await kanaPerps.addMargin(
+      userAddress,
+      marketSymbol,
+      tradeId,
+      amount,
+      signAndSubmitTransaction
+    );
+  } catch (error) {
+    console.error("Add margin failed:", error);
+    throw error;
+  }
+}
+
+/**
+ * Follow a trader for copy trading (Future feature)
  */
 export async function followTrader(
   traderId: string,
-  signAndSubmitTransaction?: (transaction: InputTransactionData) => Promise<any>
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
 ): Promise<string> {
   console.log(`Following trader ${traderId}`);
-  
-  if (!signAndSubmitTransaction) {
-    throw new Error("Wallet not connected");
-  }
-
-  const transaction: InputTransactionData = {
-    data: {
-      function: "kana_perps::follow_trader",
-      typeArguments: [],
-      functionArguments: [traderId],
-    },
-  };
-
-  try {
-    const response = await signAndSubmitTransaction(transaction);
-    return response.hash;
-  } catch (error) {
-    console.error("Follow trader failed:", error);
-    throw error;
-  }
+  throw new Error("Copy trading feature coming soon");
 }
 
 /**
- * Unfollow a trader
+ * Unfollow a trader (Future feature)
  */
 export async function unfollowTrader(
   traderId: string,
-  signAndSubmitTransaction?: (transaction: InputTransactionData) => Promise<any>
+  signAndSubmitTransaction: (transaction: InputTransactionData) => Promise<any>
 ): Promise<string> {
   console.log(`Unfollowing trader ${traderId}`);
-  
-  if (!signAndSubmitTransaction) {
-    throw new Error("Wallet not connected");
-  }
-
-  const transaction: InputTransactionData = {
-    data: {
-      function: "kana_perps::unfollow_trader",
-      typeArguments: [],
-      functionArguments: [traderId],
-    },
-  };
-
-  try {
-    const response = await signAndSubmitTransaction(transaction);
-    return response.hash;
-  } catch (error) {
-    console.error("Unfollow trader failed:", error);
-    throw error;
-  }
+  throw new Error("Copy trading feature coming soon");
 }
