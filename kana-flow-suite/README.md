@@ -1,172 +1,228 @@
-# KanaArbSuite - DeFi Arbitrage & Copy Trading Platform
+# Kana Flow Suite
 
-A professional web dApp frontend for arbitrage and copy trading on Aptos blockchain, integrated with Kana Labs Perpetual Futures.
+Professional Kana Perps Integration for Aptos Blockchain - Built with React, TypeScript, and Vite.
 
-## Features
+## 🚀 Features
 
-- 🔗 **Wallet Integration**: Connect with Petra, Martian, and Rise wallets
-- 📊 **Dashboard**: Real-time portfolio metrics, PnL tracking, and performance charts
-- ⚡ **Arbitrage**: Live arbitrage opportunities with automated execution
-- 💼 **Portfolio Management**: Track positions, margin ratios, and funding fees
-- 👥 **Copy Trading**: Follow top traders and replicate their strategies
-- 🌙 **Dark/Light Mode**: Beautiful responsive design for all screen sizes
-- 📈 **Advanced Charts**: Professional data visualization with Recharts
+- **Real Kana Perps Integration**: Full integration with [Kana Labs Perpetual Futures API](https://docs.kanalabs.io/perpetual-futures/kana-perps/api-docs)
+- **Wallet Connection**: Support for Petra, Martian, and Rise wallets
+- **Trading Features**:
+  - Market and Limit Orders
+  - Position Management
+  - Take Profit / Stop Loss
+  - Add Margin to Positions
+- **Portfolio Dashboard**: Real-time portfolio tracking
+- **Arbitrage Detection**: Identify arbitrage opportunities
+- **Copy Trading**: Follow successful traders (coming soon)
 
-## Tech Stack
+## 📋 Prerequisites
 
-- **Framework**: React 18 + TypeScript + Vite
-- **Styling**: TailwindCSS + shadcn/ui components
-- **Charts**: Recharts
-- **Routing**: React Router v6
-- **State Management**: TanStack Query
-- **Blockchain**: Aptos (mock integration ready for SDK)
+Before you begin, ensure you have:
 
-## Project Structure
+- **Node.js** 16 or higher
+- **npm** or **yarn**
+- An **Aptos wallet** (Petra, Martian, or Rise)
+- A **Kana Labs API key** (get it from [Kana Labs](https://docs.kanalabs.io/))
 
-```
-src/
-├── components/          # Reusable UI components
-│   ├── Navbar.tsx
-│   ├── WalletConnect.tsx
-│   ├── ThemeToggle.tsx
-│   ├── DashboardCard.tsx
-│   ├── PortfolioChart.tsx
-│   ├── ArbOpportunityCard.tsx
-│   ├── CopyTraderCard.tsx
-│   └── RiskAlert.tsx
-├── pages/              # Route pages
-│   ├── Dashboard.tsx
-│   ├── Arbitrage.tsx
-│   ├── Portfolio.tsx
-│   └── CopyTrading.tsx
-├── lib/               # Utilities and adapters
-│   ├── aptosClient.ts
-│   ├── kanaAdapter.ts
-│   └── utils.ts
-└── index.css          # Design system & global styles
-```
+## 🛠️ Installation
 
-## Getting Started
+1. **Clone the repository**:
+   ```bash
+   git clone <your-repo-url>
+   cd kana-flow-suite
+   ```
 
-### Prerequisites
+2. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-- Node.js 18+ or Bun
-- npm, yarn, or bun
+3. **Configure environment variables**:
+   ```bash
+   cp .env.example .env
+   ```
 
-### Installation
+4. **Edit `.env` file** with your configuration:
+   ```env
+   VITE_KANA_API_KEY=your_actual_api_key_here
+   VITE_KANA_API_BASE_URL=https://perps-tradeapi.kanalabs.io
+   VITE_APTOS_NETWORK=mainnet  # or testnet
+   ```
 
-1. Clone the repository:
-```bash
-git clone <YOUR_GIT_URL>
-cd KanaArbSuite
-```
+## 🎯 Quick Start
 
-2. Install dependencies:
-```bash
-npm install
-# or
-yarn install
-# or
-bun install
-```
+### Development Mode
 
-3. Start the development server:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-bun dev
 ```
 
-4. Open your browser to `http://localhost:8080`
+This will start the development server at `http://localhost:5173`
 
-## Integration Roadmap
+### Build for Production
 
-This frontend is production-ready with mock data. To integrate with live blockchain:
-
-### 1. Aptos Wallet Integration
-Install and configure Aptos Wallet Adapter:
 ```bash
-npm install @aptos-labs/wallet-adapter-react @aptos-labs/wallet-adapter-ant-design
+npm run build
 ```
 
-Update `WalletConnect.tsx` to use the actual wallet adapter.
+### Preview Production Build
 
-### 2. Aptos SDK Integration
-Install Aptos TypeScript SDK:
 ```bash
-npm install @aptos-labs/ts-sdk
+npm run preview
 ```
 
-Update `lib/aptosClient.ts` with real SDK calls.
+## 📚 Project Structure
 
-### 3. Kana Labs Contract Integration
-Replace mock functions in `lib/kanaAdapter.ts` with actual contract calls:
-- Deposit/Withdraw functions
-- Position management
-- Arbitrage execution
-- Copy trading follow/unfollow
+```
+kana-flow-suite/
+├── src/
+│   ├── components/          # React components
+│   │   ├── ui/             # shadcn/ui components
+│   │   ├── WalletConnect.tsx
+│   │   ├── Navbar.tsx
+│   │   └── ...
+│   ├── pages/              # Page components
+│   │   ├── Dashboard.tsx
+│   │   ├── Arbitrage.tsx
+│   │   ├── Portfolio.tsx
+│   │   └── CopyTrading.tsx
+│   ├── lib/                # Core libraries
+│   │   ├── kanaPerps/      # Kana Perps integration
+│   │   │   ├── api.ts      # API client
+│   │   │   ├── types.ts    # TypeScript types
+│   │   │   ├── utils.ts    # Utility functions
+│   │   │   ├── config.ts   # Configuration
+│   │   │   └── walletIntegration.ts
+│   │   ├── kanaAdapter.ts  # High-level adapter
+│   │   └── aptosClient.ts  # Aptos client
+│   └── App.tsx             # Main app component
+├── public/                 # Static assets
+├── .env.example           # Environment variables template
+└── package.json           # Dependencies
+```
 
-### 4. Paymaster Integration
-For gasless transactions, integrate Kana Labs Paymaster SDK when available.
+## 🔑 Kana Perps Integration
 
-## Design System
+This project uses the official Kana Labs Perpetual Futures API. Key features:
 
-The app uses a comprehensive design system defined in `src/index.css`:
+### Supported Markets
 
-- **Primary**: Purple gradient (#8B5CF6)
-- **Accent**: Cyan (#06B6D4)
-- **Success**: Green for profits
-- **Destructive**: Red for losses
-- **Gradients**: Custom gradients for CTAs and cards
-- **Shadows**: Professional glow effects
+**Mainnet:**
+- APT-USD (Market ID: 14)
+- BTC-USD (Market ID: 15)
+- ETH-USD (Market ID: 16)
+- SOL-USD (Market ID: 31)
 
-All colors use HSL format and support both light and dark modes.
+**Testnet:**
+- APT-USD (Market ID: 1338)
+- BTC-USD (Market ID: 1339)
+- ETH-USD (Market ID: 1340)
+- SOL-USD (Market ID: 2387)
 
-## Components
+### API Functions
 
-### DashboardCard
-Metric display cards with icons and change indicators.
+```typescript
+import { getKanaPerpsIntegration } from '@/lib/kanaPerps';
 
-### PortfolioChart
-Recharts-based line charts for performance tracking.
+const kanaPerps = getKanaPerpsIntegration();
 
-### ArbOpportunityCard
-Display and execute arbitrage opportunities.
+// Place a market order
+await kanaPerps.placeMarketOrder(
+  userAddress,
+  'APT-USD',
+  OrderSide.BUY,
+  size,
+  leverage,
+  signAndSubmitTransaction
+);
 
-### CopyTraderCard
-Trader profile cards with follow/unfollow functionality.
+// Get positions
+const positions = await kanaPerps.getPositions(userAddress);
 
-### RiskAlert
-Warning and error alerts for risk management.
+// Get account balance
+const balance = await kanaPerps.getAccountBalance(userAddress);
+```
 
-## Pages
+## 🎨 UI Components
 
-- **/**: Dashboard with portfolio overview
-- **/arbitrage**: Live arbitrage opportunities
-- **/portfolio**: Position tracking and management
-- **/copy-trading**: Follow and replicate top traders
+Built with [shadcn/ui](https://ui.shadcn.com/) - beautiful, accessible, and customizable components.
 
-## Contributing
+## 📖 Documentation
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+- [Kana Labs Docs](https://docs.kanalabs.io/)
+- [Kana Perps API](https://docs.kanalabs.io/perpetual-futures/kana-perps/api-docs)
+- [Aptos Documentation](https://aptos.dev/)
 
-## License
+## 🔧 Configuration
 
-MIT License - see LICENSE file for details
+### Market Configuration
 
-## Support
+Markets are configured in `src/lib/kanaPerps/types.ts`:
 
-For questions and support:
-- Open an issue on GitHub
-- Join our Discord community
-- Email: support@kanaarb.suite
+```typescript
+export const MARKETS = {
+  mainnet: {
+    APT_USD: { 
+      id: "14", 
+      symbol: "APT-USD", 
+      base_decimals: 8, 
+      lot_size_multiplier: 100000, 
+      price_precision: 3 
+    },
+    // ...
+  },
+  testnet: {
+    // ...
+  }
+};
+```
+
+### Price and Size Conversions
+
+The integration handles all price and size conversions automatically:
+
+- **Size Conversion**: Human-readable ↔ Contract format
+- **Price Conversion**: Decimal prices ↔ Integer format
+- **APT Conversion**: APT ↔ Octas (1 APT = 100,000,000 Octas)
+
+## 🛡️ Error Handling
+
+The API client includes comprehensive error handling:
+
+```typescript
+try {
+  await kanaPerps.placeMarketOrder(...);
+} catch (error) {
+  console.error('Order failed:', error.message);
+}
+```
+
+## 🚧 Features in Development
+
+- [ ] Copy Trading functionality
+- [ ] Advanced charting
+- [ ] Trade history analytics
+- [ ] Portfolio performance tracking
+- [ ] Mobile responsive design improvements
+
+## 📝 License
+
+This project is licensed under the MIT License.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## 📞 Support
+
+For issues related to:
+- **Kana Perps API**: Contact [Kana Labs Support](https://docs.kanalabs.io/)
+- **This Project**: Open an issue on GitHub
+
+## ⚠️ Disclaimer
+
+This is a trading application. Always trade responsibly and only risk what you can afford to lose. This software is provided "as is" without warranty of any kind.
 
 ---
 
-Built with ❤️ for the Aptos DeFi ecosystem
+Built with ❤️ for the Aptos and Kana Labs community
