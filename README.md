@@ -50,84 +50,112 @@ KanaArbSuite is a **DeFi platform** that combines the power of **Aptos blockchai
 
 ### **System Architecture Diagram**
 
-```mermaid
-graph TB
-    subgraph "Frontend Layer"
-        A[React Dashboard] --> B[Portfolio Management]
-        A --> C[Arbitrage Detection]
-        A --> D[Copy Trading Interface]
-        A --> E[Real-time Charts]
-    end
-    
-    subgraph "Integration Layer"
-        F[useKanaPerps Hook] --> G[KanaAdapter]
-        G --> H[KanaPerpsWalletIntegration]
-        H --> I[KanaPerpsAPI Client]
-    end
-    
-    subgraph "Smart Contract Layer"
-        J[Aptos Vault Contract] --> K[Deposit/Withdraw]
-        J --> L[Copy Trading Logic]
-        J --> M[Event Emission]
-        J --> N[TVL Tracking]
-    end
-    
-    subgraph "External Services"
-        O[Kana Labs API] --> P[Perpetual Futures]
-        O --> Q[Market Data]
-        O --> R[Risk Management]
-        S[Aptos Blockchain] --> T[Transaction Execution]
-        S --> U[State Management]
-    end
-    
-    subgraph "Wallet Integration"
-        V[Petra Wallet] --> W[Transaction Signing]
-        X[Martian Wallet] --> W
-        Y[Rise Wallet] --> W
-    end
-    
-    A --> F
-    I --> O
-    H --> J
-    W --> S
-    J --> S
-    
-    style A fill:#e1f5fe
-    style J fill:#f3e5f5
-    style O fill:#e8f5e8
-    style S fill:#fff3e0
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           KanaArbSuite Architecture                            │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐            │
+│  │   Frontend      │    │   Integration   │    │   Smart         │            │
+│  │   Layer         │    │   Layer         │    │   Contract      │            │
+│  │                 │    │                 │    │   Layer         │            │
+│  │ ┌─────────────┐ │    │ ┌─────────────┐ │    │ ┌─────────────┐ │            │
+│  │ │   React     │ │    │ │useKanaPerps │ │    │ │   Aptos     │ │            │
+│  │ │ Dashboard   │ │    │ │    Hook     │ │    │ │   Vault     │ │            │
+│  │ └─────────────┘ │    │ └─────────────┘ │    │ │  Contract   │ │            │
+│  │ ┌─────────────┐ │    │ ┌─────────────┐ │    │ └─────────────┘ │            │
+│  │ │ Portfolio   │ │    │ │ KanaAdapter │ │    │ ┌─────────────┐ │            │
+│  │ │ Management  │ │    │ └─────────────┘ │    │ │Deposit/     │ │            │
+│  │ └─────────────┘ │    │ ┌─────────────┐ │    │ │Withdraw     │ │            │
+│  │ ┌─────────────┐ │    │ │Wallet       │ │    │ └─────────────┘ │            │
+│  │ │ Arbitrage   │ │    │ │Integration  │ │    │ ┌─────────────┐ │            │
+│  │ │ Detection   │ │    │ └─────────────┘ │    │ │Copy Trading │ │            │
+│  │ └─────────────┘ │    │ ┌─────────────┐ │    │ │Logic        │ │            │
+│  │ ┌─────────────┐ │    │ │KanaPerpsAPI │ │    │ └─────────────┘ │            │
+│  │ │Copy Trading │ │    │ │   Client    │ │    │ ┌─────────────┐ │            │
+│  │ │Interface    │ │    │ └─────────────┘ │    │ │Event        │ │            │
+│  │ └─────────────┘ │    └─────────────────┘    │ │Emission     │ │            │
+│  │ ┌─────────────┐ │                           │ └─────────────┘ │            │
+│  │ │Real-time    │ │                           │ ┌─────────────┐ │            │
+│  │ │Charts       │ │                           │ │TVL Tracking │ │            │
+│  │ └─────────────┘ │                           │ └─────────────┘ │            │
+│  └─────────────────┘                           └─────────────────┘            │
+│         │                                               │                     │
+│         └───────────────────┬───────────────────────────┘                     │
+│                             │                                                 │
+│  ┌─────────────────────────────────────────────────────────────────────────┐  │
+│  │                    External Services & Integration                      │  │
+│  │                                                                         │  │
+│  │  ┌─────────────────┐              ┌─────────────────┐                   │  │
+│  │  │   Kana Labs     │              │   Aptos         │                   │  │
+│  │  │      API        │              │  Blockchain     │                   │  │
+│  │  │                 │              │                 │                   │  │
+│  │  │ ┌─────────────┐ │              │ ┌─────────────┐ │                   │  │
+│  │  │ │Perpetual    │ │              │ │Transaction  │ │                   │  │
+│  │  │ │Futures      │ │              │ │Execution    │ │                   │  │
+│  │  │ └─────────────┘ │              │ └─────────────┘ │                   │  │
+│  │  │ ┌─────────────┐ │              │ ┌─────────────┐ │                   │  │
+│  │  │ │Market Data  │ │              │ │State        │ │                   │  │
+│  │  │ └─────────────┘ │              │ │Management   │ │                   │  │
+│  │  │ ┌─────────────┐ │              │ └─────────────┘ │                   │  │
+│  │  │ │Risk         │ │              └─────────────────┘                   │  │
+│  │  │ │Management   │ │                                                   │  │
+│  │  │ └─────────────┘ │                                                   │  │
+│  │  └─────────────────┘                                                   │  │
+│  │                                                                         │  │
+│  │  ┌─────────────────────────────────────────────────────────────────┐   │  │
+│  │  │                    Wallet Integration                           │   │  │
+│  │  │                                                                 │   │  │
+│  │  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐             │   │  │
+│  │  │  │   Petra     │  │   Martian   │  │    Rise     │             │   │  │
+│  │  │  │   Wallet    │  │   Wallet    │  │   Wallet    │             │   │  │
+│  │  │  └─────────────┘  └─────────────┘  └─────────────┘             │   │  │
+│  │  │         │                │                │                    │   │  │
+│  │  │         └────────────────┼────────────────┘                    │   │  │
+│  │  │                          │                                     │   │  │
+│  │  │                  ┌─────────────┐                              │   │  │
+│  │  │                  │Transaction  │                              │   │  │
+│  │  │                  │Signing      │                              │   │  │
+│  │  │                  └─────────────┘                              │   │  │
+│  │  └─────────────────────────────────────────────────────────────────┘   │  │
+│  └─────────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### **Data Flow Diagram**
+### **Data Flow Sequence**
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant F as Frontend
-    participant H as useKanaPerps Hook
-    participant A as KanaAdapter
-    participant W as Wallet Integration
-    participant K as Kana Labs API
-    participant C as Smart Contract
-    participant B as Aptos Blockchain
-    
-    U->>F: Click "Deposit APT"
-    F->>H: handleDeposit(amount)
-    H->>A: deposit(amount)
-    A->>W: signAndSubmitTransaction()
-    W->>C: deposit(user, amount)
-    C->>B: Execute transaction
-    B-->>C: Transaction confirmed
-    C-->>W: Event emitted
-    W-->>A: Success response
-    A-->>H: Update state
-    H-->>F: Refresh UI
-    F-->>U: Show success message
-    
-    Note over U,B: Real-time updates via events
-    B->>F: Event stream
-    F->>H: Update positions
-    H->>F: Re-render components
+```
+User Action Flow: Deposit APT
+─────────────────────────────────────────────────────────────────────────────────
+
+1. User clicks "Deposit APT" button
+   ↓
+2. Frontend calls useKanaPerps.handleDeposit(amount)
+   ↓
+3. Hook calls KanaAdapter.deposit(amount)
+   ↓
+4. Adapter calls WalletIntegration.signAndSubmitTransaction()
+   ↓
+5. Wallet signs transaction and calls Smart Contract
+   ↓
+6. Smart Contract executes deposit(user, amount) on Aptos
+   ↓
+7. Aptos Blockchain processes transaction
+   ↓
+8. Transaction confirmed, event emitted
+   ↓
+9. Event stream updates Frontend state
+   ↓
+10. UI re-renders with new balance
+    ↓
+11. User sees success message
+
+Real-time Updates:
+─────────────────────────────────────────────────────────────────────────────────
+
+Aptos Blockchain → Event Stream → Frontend → useKanaPerps Hook → UI Update
+     ↑                                                                    ↓
+     └─────────────────── Continuous Monitoring ─────────────────────────┘
 ```
 
 ### **System Overview**
